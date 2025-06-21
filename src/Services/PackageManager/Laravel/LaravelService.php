@@ -19,7 +19,7 @@ class LaravelService extends PackageManagerService
         // TODO: Implement install() method.
     }
 
-    public static function isPackageInstalled(string $package): bool
+    public static function isPackageInstalled(string $packageName): bool
     {
         // TODO: Implement isPackageInstalled() method.
     }

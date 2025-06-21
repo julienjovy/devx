@@ -27,9 +27,9 @@ class ChocolateyService extends PackageManagerService
         return $pkg && $this->install($pkg->value);
     }
 
-    public static function isPackageInstalled(string $package): bool
+    public static function isPackageInstalled(string $packageName): bool
     {
-        return Process::fromShellCommandline("choco list {$package}")->run() !== 0;
+        return Process::fromShellCommandline("choco list {$packageName}")->run() !== 0;
     }
 
     public static function ensureInstalled(string $package, SymfonyStyle $io): void

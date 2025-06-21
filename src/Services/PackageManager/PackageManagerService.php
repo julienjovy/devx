@@ -36,7 +36,7 @@ abstract class PackageManagerService implements PackageManagerInterface
 
     abstract public static function install(string $packageName): bool;
 
-    abstract public static function isPackageInstalled(string $package): bool;
+    abstract public static function isPackageInstalled(string $packageName): bool;
 
     abstract public static function ensureInstalled(string $package, SymfonyStyle $io): void;
 
@@ -82,19 +82,19 @@ abstract class PackageManagerService implements PackageManagerInterface
 
         $progress = $io->createProgressBar(count($managers));
         $progress->start();
-        foreach ($managers as $managerClass) {
-            if ($managerClass::isAvailable()) {
-                $newestVersion = $managerClass::getLatestVersion() !== '' ? $managerClass::getLatestVersion() : "<comment>unknown</comment>";
+        foreach ($managers as $manager) {
+            if ($manager::isAvailable()) {
+                $newestVersion = $manager::getLatestVersion() !== '' ? $manager::getLatestVersion() : '<comment>unknown</comment>';
                 $installed[] = [
-                    'name' => $managerClass::$managerName,
-                    'version' => '<info>'.$managerClass::getManagerVersion().'</info>',
+                    'name' => $manager::$managerName,
+                    'version' => '<info>'.$manager::getManagerVersion().'</info>',
                     'new_version' => $newestVersion,
                 ];
             } else {
                 $notInstalled[] = [
-                    'name' => $managerClass::managerName(),
+                    'name' => $manager::managerName(),
                     'version' => '<comment>not present</comment>',
-                    'new_version' => $managerClass::getLatestVersion(),
+                    'new_version' => $manager::getLatestVersion(),
                 ];
             }
             $progress->advance();
@@ -118,7 +118,7 @@ abstract class PackageManagerService implements PackageManagerInterface
         if (count($matches) > 1) {
 
             $choices = array_column($matches, 'name');
-            $question ="<comment>" . count($choices) . " package managers detected [" . implode(' / ', $choices). "]</comment> \nWhich one would you like to use ?";
+            $question = '<comment>'.count($choices).' package managers detected ['.implode(' / ', $choices)."]</comment> \nWhich one would you like to use ?";
             $default = $choices[0] ?? null;
             $selected = $io->choice(
                 $question,

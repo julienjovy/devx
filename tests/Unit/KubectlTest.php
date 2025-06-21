@@ -1,6 +1,6 @@
 <?php
 
-use App\Services\AliasMaker\Kubectl\Kubectl;
+use App\Services\Alias\Maker\Kubectl\Kubectl;
 use PHPUnit\Framework\TestCase;
 
 class KubectlTest extends TestCase

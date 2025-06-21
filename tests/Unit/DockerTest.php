@@ -1,6 +1,6 @@
 <?php
 
-use App\Services\AliasMaker\Docker\Docker;
+use App\Services\Alias\Maker\Docker\Docker;
 use PHPUnit\Framework\TestCase;
 
 class DockerTest extends TestCase

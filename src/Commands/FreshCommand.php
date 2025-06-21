@@ -28,7 +28,6 @@ class FreshCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $io->write("\033\143");
 
         Logo::render($io, 'FRESH');
         $io->newLine(2);

@@ -1,38 +1,33 @@
 #!/usr/bin/env php
 <?php
 
+use App\Commands\AliasCommand;
+use App\Services\Alias\AliasMakerInterface;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Finder\Finder;
 
-// Try local vendor first (dev mode)
 $local = __DIR__ . '/../vendor/autoload.php';
-
 $global = __DIR__ . '/../../../autoload.php';
-
 
 if (file_exists($local)) {
     require $local;
 } elseif (file_exists($global)) {
     require $global;
 } else {
-    fwrite(STDERR, "Could not find Composer autoload.\\n\"");
+    fwrite(STDERR, "Could not find Composer autoload.\n");
     exit(1);
 }
 
-
-
-
-
 $app = new Application('devx', '0.2.3');
 
+$commandPath = dirname(__DIR__) . '/src/Commands';
+$aliasMakerPath = dirname(__DIR__) . '/src/Services/Alias/Maker';
 
-$path = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Commands';
-
-if (!$path) {
+if (!is_dir($commandPath)) {
     throw new \RuntimeException('Command folder not found.');
 }
 $finder = new Finder();
-$finder->in($path)
+$finder->in($commandPath)
     ->depth('>= 0')
     ->files()
     ->name('*.php')
@@ -40,13 +35,33 @@ $finder->in($path)
 
 foreach ($finder as $file) {
     $namespace = 'App\\Commands';
-    $class = $namespace . '\\' . ($file->getRelativePath() ? $file->getRelativePath() . "\\" : '' )  . $file->getBasename('.php');
-
-    $app->add(new $class());
+    $class = $namespace . '\\' . ($file->getRelativePath() ? $file->getRelativePath() . "\\" : '') . $file->getBasename('.php');
+    $command = $file->getBasename('.php');
+    if (!str_starts_with($command, 'Alias')) {
+        $app->add(new $class());
+    }
 }
+
+$finder = new Finder();
+$finder->in($aliasMakerPath)
+    ->depth('== 0')
+    ->directories();
+
+$aliasNamespace = 'App\\Services\\Alias\\Maker';
+
+foreach ($finder as $dir) {
+    $name = $dir->getFilename();
+    $class = $aliasNamespace . '\\' . $name . '\\' . $name;
+    if (class_exists($class) && is_subclass_of($class, \App\Services\Alias\AliasMakerService::class)) {
+        $alias = $class::getName();
+        $app->add(new AliasCommand("alias:$alias", $alias));
+    }
+}
+
+$app->add(new AliasCommand("alias:all", "all"));
 
 try {
     $app->run();
 } catch (Exception $e) {
-    print $e->getMessage();
+    echo $e->getMessage();
 }

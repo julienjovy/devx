@@ -28,6 +28,7 @@ class WingetService extends PackageManagerService
     {
         $wingetPackage = WingetPackage::get($packageName);
         if (! $wingetPackage) {
+            return false;
 
         }
         if (self::isPackageInstalled($packageName)) {
