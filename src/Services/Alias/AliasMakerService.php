@@ -154,7 +154,7 @@ abstract class AliasMakerService implements AliasMakerInterface
             if($io->confirm("Do you want to source " . $aliasFile . "?", false)) {
 
                 var_dump(Process::fromShellCommandline("source $aliasFile")->run());
-                die();+
+                die();
             }
         } else {
             $io->writeln(sprintf('<comment>Alias file %s already exists</comment>', $aliasFile));
