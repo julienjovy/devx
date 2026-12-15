@@ -46,6 +46,14 @@ Detect the package manager on this machine. It installs nothing.
 devx fresh
 ```
 
+### `update`
+
+Update the global Composer install of devx. It does not change the current directory.
+
+```bash
+devx update
+```
+
 ## Not there yet
 
 `install` only starts one stack, `laravel-nuxt`, and the command is unfinished: it continues after a failed step, and `--mode` is ignored. Installing any PHP/JS stack in one line is the goal, not the current behavior.
