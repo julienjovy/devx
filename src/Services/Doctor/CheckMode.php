@@ -12,17 +12,19 @@ enum CheckMode
 
     public static function fromInput(InputInterface $input): self
     {
-        if ($input->getOption('all')) {
+        $system = (bool) $input->getOption('system');
+        $project = (bool) $input->getOption('project');
+
+        if ($input->getOption('all') || ($system && $project)) {
             return self::ALL;
         }
-        if ($input->getOption('system')) {
+        if ($system) {
             return self::SYSTEM;
         }
-        if ($input->getOption('project')) {
+        if ($project) {
             return self::PROJECT;
         }
 
-        // Par défaut : mode PROJECT
-        return self::PROJECT;
+        return self::ALL;
     }
 }
