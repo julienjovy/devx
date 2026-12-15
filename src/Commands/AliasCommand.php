@@ -39,7 +39,6 @@ class AliasCommand extends Command
         switch ($this->mode) {
             case 'docker':
                 Docker::generateAliasFile($io);
-
                 break;
             case 'kubectl':
                 Kubectl::generateAliasFile($io);
@@ -50,7 +49,11 @@ class AliasCommand extends Command
                     $io->writeln(sprintf('<info>Generating aliases for %s</info>', $manager::getName()));
                     $manager::generateAliasFile($io);
                 }
+                break;
+            default:
+                $io->error(sprintf('Unknown alias mode "%s".', $this->mode));
 
+                return Command::FAILURE;
         }
 
         return Command::SUCCESS;
