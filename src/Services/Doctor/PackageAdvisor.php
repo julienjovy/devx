@@ -6,22 +6,36 @@ use App\Utils\Packagist;
 
 class PackageAdvisor
 {
+    /**
+     * Suggestions grouped by category. Already installed packages are removed
+     * inside each category, and empty categories are dropped.
+     *
+     * @return array<string, array<string, string>>
+     */
     public static function getSuggestions(string $framework, array $require, array $requireDev): array
     {
         $installed = array_merge(array_keys($require), array_keys($requireDev));
-        $topPackages = self::getTopPackagesFor($framework);
-
         $suggestions = [];
 
-        foreach ($topPackages as $package => $description) {
-            if (! in_array($package, $installed, true)) {
-                $suggestions[$package] = $description;
+        foreach (self::getTopPackagesFor($framework) as $category => $packages) {
+            $missing = [];
+            foreach ($packages as $package => $description) {
+                if (! in_array($package, $installed, true)) {
+                    $missing[$package] = $description;
+                }
+            }
+
+            if ($missing !== []) {
+                $suggestions[$category] = $missing;
             }
         }
 
         return $suggestions;
     }
 
+    /**
+     * @return array<string, array<string, string>>
+     */
     public static function getTopPackagesFor(string $framework): array
     {
         return match ($framework) {
@@ -72,19 +86,32 @@ class PackageAdvisor
         ];
     }
 
+    /**
+     * @return array<string, array<string, string>>
+     */
     private static function symfonyTop10(): array
     {
         return [
-            'symfony/maker-bundle' => 'Code scaffolding for Symfony apps',
-            'symfony/debug-bundle' => 'Debugging tools in dev mode',
-            'symfony/var-dumper' => 'Better `dump()` for dev inspection',
-            'doctrine/doctrine-bundle' => 'Doctrine ORM integration',
-            'doctrine/doctrine-fixtures-bundle' => 'Fixture system for test data',
-            'phpunit/phpunit' => 'Test suite for PHP',
-            'fakerphp/faker' => 'Fake data for fixtures',
-            'symfony/web-profiler-bundle' => 'Toolbar and request profiler',
-            'twig/twig' => 'Template engine',
-            'symfony/http-client' => 'HTTP client abstraction',
+            'dev' => [
+                'symfony/maker-bundle' => 'Code scaffolding for Symfony apps',
+                'symfony/debug-bundle' => 'Debugging tools in dev mode',
+                'symfony/var-dumper' => 'Better `dump()` for dev inspection',
+                'symfony/web-profiler-bundle' => 'Toolbar and request profiler',
+            ],
+            'persistence' => [
+                'doctrine/doctrine-bundle' => 'Doctrine ORM integration',
+                'doctrine/doctrine-fixtures-bundle' => 'Fixture system for test data',
+            ],
+            'testing' => [
+                'phpunit/phpunit' => 'Test suite for PHP',
+                'fakerphp/faker' => 'Fake data for fixtures',
+            ],
+            'templating' => [
+                'twig/twig' => 'Template engine',
+            ],
+            'http' => [
+                'symfony/http-client' => 'HTTP client abstraction',
+            ],
         ];
     }
 
