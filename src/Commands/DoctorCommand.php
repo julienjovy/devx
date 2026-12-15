@@ -64,21 +64,21 @@ class DoctorCommand extends Command
         $composer = ProjectScanner::readJson('composer.json');
         $packageJson = ProjectScanner::readJson('package.json');
 
-        $require = $this->manifestSection($composer['data'], 'require');
-        $requireDev = $this->manifestSection($composer['data'], 'require-dev');
+        $composerRequire = $this->manifestSection($composer['data'], 'require');
+        $composerRequireDev = $this->manifestSection($composer['data'], 'require-dev');
         $npmDependencies = $this->manifestSection($packageJson['data'], 'dependencies');
         $npmDevDependencies = $this->manifestSection($packageJson['data'], 'devDependencies');
 
-        $framework = FrameworkDetector::detect($require);
+        $framework = FrameworkDetector::detect($composerRequire);
         $jsFramework = FrameworkDetector::detectJavascript($npmDependencies + $npmDevDependencies);
         $mode = CheckMode::fromInput($input);
 
         match ($mode) {
             CheckMode::SYSTEM => $this->runSystemChecks($io),
-            CheckMode::PROJECT => $this->runProjectChecks($io, $framework, $jsFramework, $require, $requireDev, $composer['invalid'], $packageJson['invalid']),
-            CheckMode::ALL => (function () use ($io, $framework, $jsFramework, $require, $requireDev, $composer, $packageJson) {
+            CheckMode::PROJECT => $this->runProjectChecks($io, $framework, $jsFramework, $composerRequire, $composerRequireDev, $composer['invalid'], $packageJson['invalid']),
+            CheckMode::ALL => (function () use ($io, $framework, $jsFramework, $composerRequire, $composerRequireDev, $composer, $packageJson) {
                 $this->runSystemChecks($io);
-                $this->runProjectChecks($io, $framework, $jsFramework, $require, $requireDev, $composer['invalid'], $packageJson['invalid']);
+                $this->runProjectChecks($io, $framework, $jsFramework, $composerRequire, $composerRequireDev, $composer['invalid'], $packageJson['invalid']);
             })()
         };
 
@@ -88,12 +88,19 @@ class DoctorCommand extends Command
     private function runSystemChecks(SymfonyStyle $io): void
     {
         $io->section('🛠 System Tools');
-        $this->checkTool($io, 'PHP', 'php -v', true);
-        $this->checkTool($io, 'Composer', 'composer -V', true);
-        $this->checkTool($io, 'Node.js', 'node -v');
-        $this->checkTool($io, 'npm', 'npm -v');
-        $this->checkTool($io, 'nvm', 'nvm --version');
-        $this->checkTool($io, 'Docker', 'docker -v');
+
+        $ok = [];
+        $warnings = [];
+        $errors = [];
+
+        $this->checkTool($ok, $warnings, $errors, 'PHP', 'php -v', true);
+        $this->checkTool($ok, $warnings, $errors, 'Composer', 'composer -V', true);
+        $this->checkTool($ok, $warnings, $errors, 'Node.js', 'node -v');
+        $this->checkTool($ok, $warnings, $errors, 'npm', 'npm -v');
+        $this->checkTool($ok, $warnings, $errors, 'nvm', 'nvm --version');
+        $this->checkTool($ok, $warnings, $errors, 'Docker', 'docker -v');
+
+        $this->flushChecks($io, $ok, $warnings, $errors);
     }
 
     private function runProjectChecks(
@@ -107,29 +114,33 @@ class DoctorCommand extends Command
     ): void {
         $io->section('📁 Project structure');
 
-        // @TODO: Output all the ok in one block
+        $ok = [];
+        $warnings = [];
+
         if ($composerInvalid) {
-            $io->warning('⚠ composer.json is not valid JSON');
+            $warnings[] = '⚠ composer.json is not valid JSON';
         }
         if ($packageJsonInvalid) {
-            $io->warning('⚠ package.json is not valid JSON');
+            $warnings[] = '⚠ package.json is not valid JSON';
         }
 
-        $this->checkFileExists($io, '.env', '✅ .env file found', '⚠ .env missing');
+        $this->recordCheck($ok, $warnings, ProjectScanner::fileExists('.env'), '✅ .env file found', '⚠ .env missing');
 
         if ($framework === 'laravel') {
-            $this->checkFileExists($io, 'artisan', '✔ Laravel project detected', '⚠ artisan not found — not a Laravel project?');
+            $this->recordCheck($ok, $warnings, ProjectScanner::fileExists('artisan'), '✔ Laravel project detected', '⚠ artisan not found — not a Laravel project?');
         }
 
         if ($jsFramework) {
-            $io->success('✔ '.ucfirst($jsFramework).' detected in package.json');
+            $ok[] = '✔ '.ucfirst($jsFramework).' detected in package.json';
         }
 
-        $this->checkDirExists($io, 'vendor', '✔ vendor/ exists', '⚠ vendor/ missing — run composer install');
+        $this->recordCheck($ok, $warnings, ProjectScanner::dirExists('vendor'), '✔ vendor/ exists', '⚠ vendor/ missing — run composer install');
 
         if (ProjectScanner::fileExists('package.json')) {
-            $this->checkDirExists($io, 'node_modules', '✔ node_modules/ exists', '⚠ node_modules/ folder missing — run npm install');
+            $this->recordCheck($ok, $warnings, ProjectScanner::dirExists('node_modules'), '✔ node_modules/ exists', '⚠ node_modules/ folder missing — run npm install');
         }
+
+        $this->flushChecks($io, $ok, $warnings);
 
         if ($framework && $io->confirm("Do you want suggestions for useful $framework packages?", true)) {
             $suggestions = PackageAdvisor::getSuggestions($framework, $require, $requireDev);
@@ -193,21 +204,26 @@ class DoctorCommand extends Command
     }
 
     /**
-     * Check if a tool is installed and available in the system
-     *
-     * Executes a shell command to verify if a tool exists and is properly configured.
-     * Displays success, warning or error message based on the command execution result.
-     *
-     * @param  SymfonyStyle  $io  The SymfonyStyle instance to handle command output
-     * @param  string  $name  The name of the tool being checked
-     * @param  string  $command  The shell command to verify tool existence/version
-     * @param  bool  $required  Whether the tool is required (error) or optional (warning)
-     *
-     * @throws \Symfony\Component\Process\Exception\RuntimeException When proc_open is not installed
-     * @throws \Symfony\Component\Process\Exception\LogicException When process is already running
-     *
-     * */
-    private function checkTool(SymfonyStyle $io, string $name, string $command, bool $required = false): void
+     * @param  list<string>  $ok
+     * @param  list<string>  $warnings
+     */
+    private function recordCheck(array &$ok, array &$warnings, bool $passed, string $okMessage, string $warnMessage): void
+    {
+        if ($passed) {
+            $ok[] = $okMessage;
+
+            return;
+        }
+
+        $warnings[] = $warnMessage;
+    }
+
+    /**
+     * @param  list<string>  $ok
+     * @param  list<string>  $warnings
+     * @param  list<string>  $errors
+     */
+    private function checkTool(array &$ok, array &$warnings, array &$errors, string $name, string $command, bool $required = false): void
     {
         $process = Process::fromShellCommandline($command);
         $process->run();
@@ -224,20 +240,32 @@ class DoctorCommand extends Command
         }
 
         if ($process->isSuccessful()) {
-            $io->success("✔ $name: $firstLine");
-        } else {
-            $message = "✘ $name not found";
-            $required ? $io->error($message) : $io->warning($message);
+            $ok[] = "✔ $name: $firstLine";
+
+            return;
         }
+
+        $message = "✘ $name not found";
+        $required ? $errors[] = $message : $warnings[] = $message;
     }
 
-    private function checkFileExists(SymfonyStyle $io, string $file, string $ok, string $warn): void
+    /**
+     * @param  list<string>  $ok
+     * @param  list<string>  $warnings
+     * @param  list<string>  $errors
+     */
+    private function flushChecks(SymfonyStyle $io, array $ok, array $warnings, array $errors = []): void
     {
-        ProjectScanner::fileExists($file) ? $io->success($ok) : $io->warning($warn);
-    }
+        if ($ok !== []) {
+            $io->success(implode("\n", $ok));
+        }
 
-    private function checkDirExists(SymfonyStyle $io, string $dir, string $ok, string $warn): void
-    {
-        ProjectScanner::dirExists($dir) ? $io->success($ok) : $io->warning($warn);
+        foreach ($warnings as $warning) {
+            $io->warning($warning);
+        }
+
+        foreach ($errors as $error) {
+            $io->error($error);
+        }
     }
 }
