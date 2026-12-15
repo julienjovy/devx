@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Doctor;
+namespace App\Services\Doctor;
 
 class ProjectScanner
 {

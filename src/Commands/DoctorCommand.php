@@ -2,10 +2,10 @@
 
 namespace App\Commands;
 
-use App\Doctor\CheckMode;
-use App\Doctor\FrameworkDetector;
-use App\Doctor\PackageAdvisor;
-use App\Doctor\ProjectScanner;
+use App\Services\Doctor\CheckMode;
+use App\Services\Doctor\FrameworkDetector;
+use App\Services\Doctor\PackageAdvisor;
+use App\Services\Doctor\ProjectScanner;
 use App\Utils\Logo;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Helper\QuestionHelper;
