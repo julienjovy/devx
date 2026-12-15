@@ -4,59 +4,15 @@
 [![PHP Version](https://img.shields.io/badge/php-%5E8.3-blue?logo=php&style=flat-square)](https://www.php.net/)
 [![License](https://img.shields.io/github/license/julienjovy/devx?style=flat-square)](LICENSE)
 
-**The Laravel-friendly CLI to automate development environments.**
-From initializing fullstack apps (Laravel + Nuxt) to updating dependencies, devx does the boring stuff for you.
+CLI pour prendre une machine de développement en main vite : éviter de la reparamétrer à la main, installer une stack PHP/JS en une commande, et contrôler un projet tout de suite.
 
----
+## Ce qui tourne
 
-## 🚀 What is devx?
+### `scan`, `doctor`, `plan`
 
-`devx` is a command-line tool that helps developers quickly set up, maintain, and scale local development environments for Laravel-based stacks.
+Lis un dépôt sans le modifier et sans afficher de valeur d'environnement.
 
-It supports:
-
-- Laravel backend scaffolding
-- Nuxt frontend pairing
-- Composer and Node/NPM automation
-- Custom aliases, `.bashrc` generation, OTP/OAuth setup
-- And more to come...
-
----
-
-## 🧰 Installation
-
-```
-composer global require julienjovy/devx
-```
-
-Make sure your global Composer bin directory is in your `$PATH`:
-
-- **Linux/macOS**:
-
-  ```bash
-  export PATH="$HOME/.config/composer/vendor/bin:$PATH"
-  ```
-
-- **Windows (PowerShell)**:
-  ```powershell
-  set PATH=%APPDATA%\Composer\vendor\bin;%PATH%
-  ```
-
-Once installed, use `devx` from anywhere:
-
-```
-devx --help
-```
-
----
-
-## ⚙️ Available Commands
-
-### Inspecter un dépôt
-
-`scan`, `doctor` et `plan` lisent le répertoire. Ils n'installent rien et n'affichent pas les valeurs d'environnement.
-
-```
+```bash
 devx scan
 devx doctor
 devx plan
@@ -64,28 +20,47 @@ devx plan
 
 `doctor` quitte avec un code non nul s'il y a un bloquant prouvé (version, binaire, extension). `--json` rend la même information pour un script.
 
-### 🏗️ Scaffold a Laravel + Nuxt fullstack app
+### Alias
 
+Écrit des fichiers d'alias Docker et kubectl, pour ne pas les refaire à la main.
+
+```bash
+devx alias:docker
+devx alias:kubectl
+devx alias:all
 ```
-devx install --stack=laravel-nuxt --project=my-app --mode=split
+
+### `install:laragon`
+
+Télécharge le dernier installeur Laragon. Il ne le lance pas.
+
+```bash
+devx install:laragon
 ```
 
-Options:
+### `fresh`
 
-- `--stack=laravel-nuxt|laravel-only`
-- `--mode=split|fullstack`
-  `split` = frontend & backend in separate folders
-  `fullstack` = front (e.g. Vite/Blade) inside Laravel app
+Repère le gestionnaire de paquets de la machine. Il n'installe rien.
 
----
+```bash
+devx fresh
+```
 
-<!-- ## 📦 Roadmap
+## Pas encore là
 
+`install` ne lance qu'une stack, `laravel-nuxt`, et la commande n'est pas terminée : elle continue si une étape échoue, et `--mode` est ignoré. Installer n'importe quelle stack PHP/JS en une ligne reste le but, pas l'état actuel.
 
---- -->
+```bash
+devx install --stack=laravel-nuxt --project=my-app
+```
 
-## 💬 Feedback
+## Installation
 
-Made with ❤️ && ☕ by [Julien Jovy](https://github.com/julienjovy)
+```bash
+composer global require julienjovy/devx
+devx --help
+```
 
-Pull requests welcome.
+## Feedback
+
+[Julien Jovy](https://github.com/julienjovy)
