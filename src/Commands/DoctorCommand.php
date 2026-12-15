@@ -61,19 +61,24 @@ class DoctorCommand extends Command
 
         Logo::render($io, 'DOCTOR');
 
-        $composer = ProjectScanner::fileExists('composer.json') ? json_decode(file_get_contents('composer.json'), true) : [];
-        $require = $composer['require'] ?? [];
-        $requireDev = $composer['require-dev'] ?? [];
+        $composer = ProjectScanner::readJson('composer.json');
+        $packageJson = ProjectScanner::readJson('package.json');
+
+        $require = $this->manifestSection($composer['data'], 'require');
+        $requireDev = $this->manifestSection($composer['data'], 'require-dev');
+        $npmDependencies = $this->manifestSection($packageJson['data'], 'dependencies');
+        $npmDevDependencies = $this->manifestSection($packageJson['data'], 'devDependencies');
 
         $framework = FrameworkDetector::detect($require);
+        $jsFramework = FrameworkDetector::detectJavascript($npmDependencies + $npmDevDependencies);
         $mode = CheckMode::fromInput($input);
 
         match ($mode) {
             CheckMode::SYSTEM => $this->runSystemChecks($io),
-            CheckMode::PROJECT => $this->runProjectChecks($io, $framework, $require, $requireDev),
-            CheckMode::ALL => (function () use ($io, $framework, $require, $requireDev) {
+            CheckMode::PROJECT => $this->runProjectChecks($io, $framework, $jsFramework, $require, $requireDev, $composer['invalid'], $packageJson['invalid']),
+            CheckMode::ALL => (function () use ($io, $framework, $jsFramework, $require, $requireDev, $composer, $packageJson) {
                 $this->runSystemChecks($io);
-                $this->runProjectChecks($io, $framework, $require, $requireDev);
+                $this->runProjectChecks($io, $framework, $jsFramework, $require, $requireDev, $composer['invalid'], $packageJson['invalid']);
             })()
         };
 
@@ -91,20 +96,38 @@ class DoctorCommand extends Command
         $this->checkTool($io, 'Docker', 'docker -v');
     }
 
-    private function runProjectChecks(SymfonyStyle $io, ?string $framework, array $require, array $requireDev): void
-    {
+    private function runProjectChecks(
+        SymfonyStyle $io,
+        ?string $framework,
+        ?string $jsFramework,
+        array $require,
+        array $requireDev,
+        bool $composerInvalid,
+        bool $packageJsonInvalid,
+    ): void {
         $io->section('📁 Project structure');
 
         // @TODO: Output all the ok in one block
+        if ($composerInvalid) {
+            $io->warning('⚠ composer.json is not valid JSON');
+        }
+        if ($packageJsonInvalid) {
+            $io->warning('⚠ package.json is not valid JSON');
+        }
+
         $this->checkFileExists($io, '.env', '✅ .env file found', '⚠ .env missing');
 
         if ($framework === 'laravel') {
             $this->checkFileExists($io, 'artisan', '✔ Laravel project detected', '⚠ artisan not found — not a Laravel project?');
         }
 
+        if ($jsFramework) {
+            $io->success('✔ '.ucfirst($jsFramework).' detected in package.json');
+        }
+
         $this->checkDirExists($io, 'vendor', '✔ vendor/ exists', '⚠ vendor/ missing — run composer install');
 
-        if (file_exists('package.json')) {
+        if (ProjectScanner::fileExists('package.json')) {
             $this->checkDirExists($io, 'node_modules', '✔ node_modules/ exists', '⚠ node_modules/ folder missing — run npm install');
         }
 
@@ -156,6 +179,17 @@ class DoctorCommand extends Command
                 }
             }
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $manifest
+     * @return array<string, mixed>
+     */
+    private function manifestSection(array $manifest, string $key): array
+    {
+        $section = $manifest[$key] ?? [];
+
+        return is_array($section) ? $section : [];
     }
 
     /**
