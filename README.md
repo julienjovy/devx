@@ -52,6 +52,18 @@ devx --help
 
 ## ⚙️ Available Commands
 
+### Inspecter un dépôt
+
+`scan`, `doctor` et `plan` lisent le répertoire. Ils n'installent rien et n'affichent pas les valeurs d'environnement.
+
+```
+devx scan
+devx doctor
+devx plan
+```
+
+`doctor` quitte avec un code non nul s'il y a un bloquant prouvé (version, binaire, extension). `--json` rend la même information pour un script.
+
 ### 🏗️ Scaffold a Laravel + Nuxt fullstack app
 
 ```
@@ -64,20 +76,6 @@ Options:
 - `--mode=split|fullstack`
   `split` = frontend & backend in separate folders
   `fullstack` = front (e.g. Vite/Blade) inside Laravel app
-
----
-
-### 🧪 Environment checks
-
-```
-devx doctor
-```
-
-Checks:
-
-- PHP, Composer, Node, NPM, NVM
-- Docker installed?
-- Laravel tools present?
 
 ---
 
