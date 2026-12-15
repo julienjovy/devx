@@ -4,13 +4,13 @@
 [![PHP Version](https://img.shields.io/badge/php-%5E8.3-blue?logo=php&style=flat-square)](https://www.php.net/)
 [![License](https://img.shields.io/github/license/julienjovy/devx?style=flat-square)](LICENSE)
 
-CLI pour prendre une machine de développement en main vite : éviter de la reparamétrer à la main, installer une stack PHP/JS en une commande, et contrôler un projet tout de suite.
+A CLI to get a development machine under control quickly: skip hand-tuning, install a PHP/JS stack in one command, and inspect a project right away.
 
-## Ce qui tourne
+## What runs today
 
 ### `scan`, `doctor`, `plan`
 
-Lis un dépôt sans le modifier et sans afficher de valeur d'environnement.
+Read a repository without modifying it and without printing environment values.
 
 ```bash
 devx scan
@@ -18,11 +18,11 @@ devx doctor
 devx plan
 ```
 
-`doctor` quitte avec un code non nul s'il y a un bloquant prouvé (version, binaire, extension). `--json` rend la même information pour un script.
+`doctor` exits with a non-zero status when it proves a blocker (version, binary, or extension). `--json` prints the same report for a script.
 
-### Alias
+### Aliases
 
-Écrit des fichiers d'alias Docker et kubectl, pour ne pas les refaire à la main.
+Write Docker and kubectl alias files so you do not recreate them by hand.
 
 ```bash
 devx alias:docker
@@ -32,7 +32,7 @@ devx alias:all
 
 ### `install:laragon`
 
-Télécharge le dernier installeur Laragon. Il ne le lance pas.
+Download the latest Laragon installer. It does not run it.
 
 ```bash
 devx install:laragon
@@ -40,15 +40,15 @@ devx install:laragon
 
 ### `fresh`
 
-Repère le gestionnaire de paquets de la machine. Il n'installe rien.
+Detect the package manager on this machine. It installs nothing.
 
 ```bash
 devx fresh
 ```
 
-## Pas encore là
+## Not there yet
 
-`install` ne lance qu'une stack, `laravel-nuxt`, et la commande n'est pas terminée : elle continue si une étape échoue, et `--mode` est ignoré. Installer n'importe quelle stack PHP/JS en une ligne reste le but, pas l'état actuel.
+`install` only starts one stack, `laravel-nuxt`, and the command is unfinished: it continues after a failed step, and `--mode` is ignored. Installing any PHP/JS stack in one line is the goal, not the current behavior.
 
 ```bash
 devx install --stack=laravel-nuxt --project=my-app
@@ -60,6 +60,20 @@ devx install --stack=laravel-nuxt --project=my-app
 composer global require julienjovy/devx
 devx --help
 ```
+
+Make sure your global Composer bin directory is in your `$PATH`:
+
+- **Linux/macOS**:
+
+  ```bash
+  export PATH="$HOME/.config/composer/vendor/bin:$PATH"
+  ```
+
+- **Windows (PowerShell)**:
+
+  ```powershell
+  set PATH=%APPDATA%\Composer\vendor\bin;%PATH%
+  ```
 
 ## Feedback
 
